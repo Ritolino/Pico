@@ -1,5 +1,23 @@
 # CHANGELOG.md — Registro delle Modifiche
 
+## [1.3.0] — 2026-12-01 (Indicatore `Charging`, Zero Permessi TCC, Migrazione Bundle ID & Trasparenza RAM)
+
+### Aggiunto & Migliorato
+- **Indicatore Condizionale `Charging` (Watt Netti Batteria) nel Menu CPU e CLI (`CShim.c`, `PowerCollector.swift`, `MenuController.swift`, `main.swift`)**:
+  - Implementati `pico_read_charging_power` / `pico_release_battery_service` via IOKit `AppleSmartBattery` (`ExternalConnected`, `IsCharging`, `Voltage`, `InstantAmperage`/`Amperage`) e `PowerCollector.readChargingWatts()`, attivi esclusivamente a menu CPU aperto.
+  - Inserita la riga `Charging` (`%.1f W`, `NSColor.systemGreen`) sotto `System Power` con `isHidden = true` quando il Mac non è in carica attiva (`< 0.1 W`, a batteria, fermo all'80%/100% o senza batteria).
+  - Esposta la metrica anche in `--dump-metrics` (`Battery Charging Power:`) e `--json` (`"charging_power_watts"`).
+- **Apertura Monitoraggio Attività Senza AppleScript (`MenuController.swift`)**:
+  - Sostituito `NSAppleScript` + `System Events` in `openActivityMonitor` con `NSWorkspace.shared.openApplication`, eliminando richieste di permessi Automazione/Accessibilità.
+- **Migrazione Bundle Identifier (`Resources/Info.plist`, `Scripts/build.sh`, `Sources/App/UpdateManager.swift`, `README.md`, `README.it.md`)**:
+  - Migrato il Bundle Identifier al nuovo identificativo neutro **`io.github.ritolino.pico`** (sostituendo il bundle ID legacy) e aggiornato `CFBundleShortVersionString` a **`1.3.0`** (`CFBundleVersion = 5`).
+  - **Note per chi aggiorna da `<= v1.2.5`**: è necessario un aggiornamento manuale una tantum scaricando `Pico-v1.3.0-macOS.zip` (l'auto-updater delle versioni precedenti verifica il vecchio bundle ID); inoltre, in **Impostazioni di Sistema → Generali → Elementi di login** potrebbe comparire temporaneamente una doppia voce `Pico`, risolvibile rimuovendo manualmente la voce precedente con **`-`**.
+- **Trasparenza Metrologica RAM (`README.md`, `README.it.md`, `docs/BENCHMARKS_AND_DESIGN.md`, `docs/ARCHITECTURE.md`)**:
+  - Documentato nei benchmark pubblici il comportamento reale su macOS 27 dopo il campionamento continuo di 5 minuti: `~11–17 MB` `phys_footprint` all'avvio e `~24–25 MB` a regime dopo l'apertura dei menu a discesa (per cache di sistema AppKit / Liquid Glass / `CoreUI` e `malloc`, **`0 leaks`**).
+
+### Nota Post-Pubblicazione (Manuale)
+- Dopo la pubblicazione di `v1.3.0` su GitHub Releases, rimuovere le vecchie release (`v1.0.0`–`v1.2.5`) che contengono il vecchio bundle ID legacy.
+
 ## [1.2.5] — 2026-11-14 (Velocità Ventole RPM On-Demand, Struttura Single-Repo & Allineamento Versione)
 
 ### Aggiunto & Migliorato
@@ -18,7 +36,7 @@
   - Controllo leggero delle release su `api.github.com` 15 secondi dopo l'avvio e al massimo 1 volta ogni 24 ore al risveglio dallo standby (zero timer periodici e zero socket persistenti).
   - Isolamento completo della rete in worker efimeri (`--internal-update-check`, `--internal-update-download`): le librerie `CFNetwork`/TLS non vengono mai caricate nel processo in barra, preservando l'impronta base e `0.0%` CPU.
   - Voce dinamica `Update Available (vX.Y.Z)…` in fondo ai 3 menu (`CPU`, `GPU`, `RAM`) solo quando esiste una release stabile più recente, con finestra `NSAlert` (`Update & Restart`, `Later`, `Skip This Version`), verifica **SHA-256** (`CommonCrypto`), estrazione `--noqtn`, swap atomico in `/Applications/Pico.app` con pulizia temporanei/LaunchServices e ripristino automatico `SMAppService` (`LoginItemManager`).
-  - Opt-out silenzioso per setup 100% offline tramite `defaults write local.gabriele.pico PicoDisableAutoUpdate -bool true` e `--no-update-check`.
+  - Opt-out silenzioso per setup 100% offline tramite `defaults write <bundle-id> PicoDisableAutoUpdate -bool true` e `--no-update-check`.
 
 ### Migliorato (`DEC-025`, `DEC-028`)
 - **Riprogettazione Visiva dei 3 Menu a Discesa (`MenuViews.swift`, `MenuController.swift`, `300 pt`)**:

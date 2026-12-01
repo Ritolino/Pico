@@ -9,7 +9,7 @@
 [![Memory Footprint](https://img.shields.io/badge/RAM%20Footprint-~15%20MB-brightgreen)](docs/BENCHMARKS_AND_DESIGN.md)
 [![CPU Idle](https://img.shields.io/badge/CPU%20Idle-0.0%25-brightgreen)](docs/BENCHMARKS_AND_DESIGN.md)
 [![Battery Impact](https://img.shields.io/badge/Battery%20Impact-Zero%20Drain-brightgreen)](docs/BENCHMARKS_AND_DESIGN.md)
-[![Release](https://img.shields.io/badge/Release-v1.2.5-orange)](https://github.com/Ritolino/Pico/releases/tag/v1.2.5)
+[![Release](https://img.shields.io/badge/Release-v1.3.0-orange)](https://github.com/Ritolino/Pico/releases/tag/v1.3.0)
 [![License](https://img.shields.io/badge/License-MIT-brightgreen.svg)](LICENSE)
 
 An **ultra-lightweight, zero-overhead, privacy-first** system monitor for the macOS menu bar, purpose-built for **Apple Silicon** (M1 / M2 / M3 / M4 / M5). Designed from the ground up for **maximum battery efficiency and minimal RAM footprint** (~15 MB) via a `3.0 s` coalesced idle timer and `1.0 s` on-demand menu polling — a minimalist alternative to heavy monitoring suites like *Stats* and *iStat Menus*.
@@ -22,7 +22,7 @@ An **ultra-lightweight, zero-overhead, privacy-first** system monitor for the ma
 
 | Platform | Supported Hardware | Package Format | Download Link |
 | :--- | :--- | :--- | :--- |
-| **🍏 macOS** | Apple Silicon (M1 / M2 / M3 / M4 / M5) | Standalone Bundle (.zip) | [**Download Pico v1.2.5 (.zip)**](https://github.com/Ritolino/Pico/releases/download/v1.2.5/Pico-v1.2.5-macOS.zip) |
+| **🍏 macOS** | Apple Silicon (M1 / M2 / M3 / M4 / M5) | Standalone Bundle (.zip) | [**Download Pico v1.3.0 (.zip)**](https://github.com/Ritolino/Pico/releases/download/v1.3.0/Pico-v1.3.0-macOS.zip) |
 
 *Simply download the `.zip`, drag `Pico.app` into `/Applications`, and launch it. It automatically registers to launch at login with zero configuration.*
 
@@ -37,7 +37,7 @@ An **ultra-lightweight, zero-overhead, privacy-first** system monitor for the ma
 ## ✨ Features
 
 - **🔒 100% Private, Zero Telemetry & Zero Root**:
-  - Zero analytics, zero telemetry, and zero tracking. Runs strictly offline except for a lightweight check against GitHub Releases (`api.github.com`) at launch and once every 24 hours when updates are available (opt-out supported via `defaults write local.gabriele.pico PicoDisableAutoUpdate -bool true`).
+  - Zero analytics, zero telemetry, and zero tracking. Runs strictly offline except for a lightweight check against GitHub Releases (`api.github.com`) at launch and once every 24 hours when updates are available (opt-out supported via `defaults write io.github.ritolino.pico PicoDisableAutoUpdate -bool true`).
   - Requires **no administrator privileges (`sudo`)**. Everything runs strictly in-process with standard user permissions.
 - **🔋 Battery-First Dual-Loop Efficiency, ~15 MB RAM & Zero CPU Idle (0.0%)**:
   - **Coalesced Rest Loop (`3.0 s` + `500 ms` Leeway)**: In the background, Pico wakes only once every `3.0 seconds` using macOS timer coalescing (`500 ms` leeway) to sample strictly 3 counters (`CPU %`, `GPU %`, `RAM %`). This lets Apple Silicon CPU cores remain in deep low-power sleep (`C-states`), consuming just **0.26 s** of CPU time over 60 seconds (**0.0% idle CPU**).
@@ -81,7 +81,7 @@ An **ultra-lightweight, zero-overhead, privacy-first** system monitor for the ma
 | **Notch Display Margin Alignment** | **Flush (Zero Notch Gap Bugfix)** | Detached menu | Detached floating window | Detached menu |
 | **Launch at Login Engine** | **Native `SMAppService`** | Legacy Login Items | Launch Agent | Helper Daemon |
 
-*\*Real-world memory notes: Suites like Stats and iStat Menus grow rapidly from ~100 MB up to 250+ MB when thermal sensors, live graphs, and frequent sampling are enabled. Pico maintains a strictly constant ~15 MB footprint because it stores zero graph history buffers in memory and queries high-overhead sensors strictly while an NSMenu is open.*
+*\*Real-world memory notes: Suites like Stats and iStat Menus grow rapidly from ~100 MB up to 250+ MB when thermal sensors, live graphs, and frequent sampling are enabled. Pico launches at ~11–17 MB (`phys_footprint`) and settles around ~24–25 MB (`0` leaks) after dropdown menus are opened due to macOS AppKit / Liquid Glass / `CoreUI` system caches that macOS retains in memory while free RAM is available.*
 
 ---
 
@@ -116,7 +116,7 @@ Yes. Clicking the CPU or GPU indicator queries hardware thermal diodes (includin
 Pico is signed with a free local ad-hoc signature (`codesign -s -`) rather than a paid Apple Developer Program notarization certificate, so macOS Gatekeeper flags browser-downloaded `.zip` archives on first launch. The entire Swift + C source code is inspectable in this repository: you can either build locally in seconds (`./Scripts/install.sh`, no Gatekeeper prompt) or allow the downloaded bundle once in **System Settings → Privacy & Security → Open Anyway** (after dragging `Pico.app` into `/Applications`).
 
 ### How do automatic updates work without increasing RAM usage?
-Pico checks GitHub Releases once 15 seconds after launch and at most once every 24 hours on wake using an isolated ephemeral worker that exits in under a second, keeping the menu bar process at **~15 MB** (`0` permanent networking overhead). If a newer release exists, an `Update Available (vX.Y.Z)…` item appears at the bottom of the CPU, GPU, and RAM menus with release notes, SHA-256 verification, and 1-click atomic replacement. To disable update checks completely for a 100% offline setup, run: `defaults write local.gabriele.pico PicoDisableAutoUpdate -bool true`.
+Pico checks GitHub Releases once 15 seconds after launch and at most once every 24 hours on wake using an isolated ephemeral worker that exits in under a second, keeping the menu bar process at **~15 MB** (`0` permanent networking overhead). If a newer release exists, an `Update Available (vX.Y.Z)…` item appears at the bottom of the CPU, GPU, and RAM menus with release notes, SHA-256 verification, and 1-click atomic replacement. To disable update checks completely for a 100% offline setup, run: `defaults write io.github.ritolino.pico PicoDisableAutoUpdate -bool true`.
 
 ---
 

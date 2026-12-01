@@ -45,6 +45,8 @@ final class MenuController: NSObject, NSMenuDelegate {
     private let cpuFanView = MenuRowView(label: "Fan Speed", value: "…", width: menuRowWidth, height: 22.0)
     private let cpuThermalStateView = MenuRowView(label: "Thermal State", value: "…", width: menuRowWidth, height: 22.0)
     private let cpuPowerView = MenuRowView(label: "System Power", value: "…", width: menuRowWidth, height: 22.0)
+    private let cpuChargingView = MenuRowView(label: "Charging", value: "…", width: menuRowWidth, height: 22.0)
+    private var cpuChargingMenuItem: NSMenuItem?
     private let superClusterCard: MenuClusterView?
     private let effClusterCard: MenuClusterView?
 
@@ -197,6 +199,11 @@ final class MenuController: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
         menu.delegate = self
 
+        cpuChargingView.valueColorOverride = NSColor.systemGreen
+        let chargingItem = makeItem(with: cpuChargingView)
+        chargingItem.isHidden = true
+        self.cpuChargingMenuItem = chargingItem
+
         var items: [NSMenuItem] = [
             makeItem(with: cpuTotalView),
             NSMenuItem.separator(),
@@ -204,6 +211,7 @@ final class MenuController: NSObject, NSMenuDelegate {
             makeItem(with: cpuTempView),
             makeItem(with: cpuFanView),
             makeItem(with: cpuPowerView),
+            chargingItem,
             NSMenuItem.separator()
         ]
 
@@ -291,90 +299,11 @@ final class MenuController: NSObject, NSMenuDelegate {
     // MARK: - Apertura Monitoraggio Attività
 
     @objc private func openActivityMonitor(_ sender: NSMenuItem) {
-        let tag = sender.tag
-        DispatchQueue.global(qos: .userInitiated).async {
-            let script: String
-            switch tag {
-            case 1: // CPU (Scheda 1)
-                script = """
-                tell application "Activity Monitor" to activate
-                try
-                    tell application "System Events"
-                        repeat 10 times
-                            if exists (window 1 of process "Activity Monitor") then exit repeat
-                            delay 0.1
-                        end repeat
-                        tell process "Activity Monitor"
-                            repeat with w in windows
-                                if exists toolbar 1 of w then
-                                    perform action "AXRaise" of w
-                                    click radio button 1 of radio group 1 of group 1 of toolbar 1 of w
-                                    exit repeat
-                                end if
-                            end repeat
-                        end tell
-                    end tell
-                end try
-                """
-            case 2: // GPU (Cronologia GPU / Scheda CPU)
-                script = """
-                tell application "Activity Monitor" to activate
-                try
-                    tell application "System Events"
-                        repeat 10 times
-                            if exists (window 1 of process "Activity Monitor") then exit repeat
-                            delay 0.1
-                        end repeat
-                        tell process "Activity Monitor"
-                            repeat with w in windows
-                                if exists toolbar 1 of w then
-                                    perform action "AXRaise" of w
-                                    click radio button 1 of radio group 1 of group 1 of toolbar 1 of w
-                                    exit repeat
-                                end if
-                            end repeat
-                            try
-                                click menu item "Cronologia GPU" of menu 1 of menu bar item "Finestra" of menu bar 1
-                            on error
-                                try
-                                    click menu item "GPU History" of menu 1 of menu bar item "Window" of menu bar 1
-                                on error
-                                    keystroke "4" using command down
-                                end try
-                            end try
-                        end tell
-                    end tell
-                end try
-                """
-            case 3: // RAM (Scheda 2 - Memoria)
-                script = """
-                tell application "Activity Monitor" to activate
-                try
-                    tell application "System Events"
-                        repeat 10 times
-                            if exists (window 1 of process "Activity Monitor") then exit repeat
-                            delay 0.1
-                        end repeat
-                        tell process "Activity Monitor"
-                            repeat with w in windows
-                                if exists toolbar 1 of w then
-                                    perform action "AXRaise" of w
-                                    click radio button 2 of radio group 1 of group 1 of toolbar 1 of w
-                                    exit repeat
-                                end if
-                            end repeat
-                        end tell
-                    end tell
-                end try
-                """
-            default:
-                script = "tell application \"Activity Monitor\" to activate"
-            }
-            if let appleScript = NSAppleScript(source: script) {
-                var error: NSDictionary?
-                appleScript.executeAndReturnError(&error)
-            }
-        }
+        let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ActivityMonitor")
+            ?? URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = true
+        NSWorkspace.shared.openApplication(at: appURL, configuration: config, completionHandler: nil)
     }
 
     // MARK: - Aggiornamento Dettagli On-Demand
@@ -426,6 +355,13 @@ final class MenuController: NSObject, NSMenuDelegate {
             cpuPowerView.value = String(format: "%.1f W", watts)
         } else {
             cpuPowerView.value = "N/A"
+        }
+
+        if let chargingWatts = powerCollector.readChargingWatts() {
+            cpuChargingView.value = String(format: "%.1f W", chargingWatts)
+            cpuChargingMenuItem?.isHidden = false
+        } else {
+            cpuChargingMenuItem?.isHidden = true
         }
         return cpuBarPercent
     }

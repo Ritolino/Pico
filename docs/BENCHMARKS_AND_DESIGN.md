@@ -35,7 +35,7 @@ All measurements below were gathered on physical hardware using macOS standard d
 | **Stats** | SwiftUI + AppKit | `sysctl`, `ioreg` | `~100 MB – 250 MB` | `+88 MB – 238 MB` | **+550% to +1,550%** *(6× to 16× larger)* |
 | **iStat Menus** | AppKit / Custom Helper | Background daemons | `~150 MB – 300 MB` | `+138 MB – 288 MB` | **+900% to +1,900%** *(10× to 20× larger)* |
 
-*Note: On modern macOS (14.0+), simply launching the bare minimum AppKit runtime and linking system frameworks incurs an unavoidable baseline of ~12 MB. Pico's entire logic, collectors, 3 menu bar items, custom CoreGraphics views, and login item manager consume just ~3 MB of additional memory. In real-world usage, suites like Stats and iStat Menus grow rapidly from 100 MB up to 250–300 MB as thermal sensors, live history graphs, and multiple widgets are active.*
+*Note: On modern macOS (14.0+), simply launching the bare minimum AppKit runtime and linking system frameworks incurs an unavoidable baseline of ~12 MB. Pico's entire logic, collectors, 3 menu bar items, custom CoreGraphics views, and login item manager consume just ~3 MB of additional memory (~11–17 MB at launch). After opening dropdown menus on macOS 27 (Tahoe), AppKit / Liquid Glass / `CoreUI` caches and `libsystem_malloc` retained free pages typically settle the process around **24–25 MB** (verified in a 5-minute continuous check with **0 memory leaks**), while suites like Stats and iStat Menus grow rapidly from 100 MB up to 250–300 MB as thermal sensors, live history graphs, and multiple widgets are active.*
 
 ### 2.2 CPU Idle & Wakeup Overhead
 

@@ -36,6 +36,6 @@ mkdir -p "$CONTENTS_DIR/Resources"
 if [ -f "$ROOT_DIR/Resources/AppIcon.icns" ]; then
     cp "$ROOT_DIR/Resources/AppIcon.icns" "$CONTENTS_DIR/Resources/AppIcon.icns"
 fi
-codesign -s - --force --identifier "local.gabriele.pico" "$APP_BUNDLE"
+codesign -s - --force --identifier "io.github.ritolino.pico" "$APP_BUNDLE"
 
 echo "==> [4/4] Build completata: $APP_BUNDLE"

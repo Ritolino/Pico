@@ -1170,3 +1170,83 @@ const char *pico_get_top_process_name(const pico_top_processes_t *procs, int ind
     if (!procs || index < 0 || index >= procs->count || index >= 5) return NULL;
     return procs->processes[index].name;
 }
+
+// MARK: - Battery Charging Power (IOKit AppleSmartBattery On-Demand)
+
+static io_service_t g_battery_service = IO_OBJECT_NULL;
+
+static bool pico_ioreg_read_bool(io_service_t service, CFStringRef key, bool *out_val) {
+    CFTypeRef ref = IORegistryEntryCreateCFProperty(service, key, kCFAllocatorDefault, 0);
+    if (!ref) return false;
+    bool ok = false;
+    if (CFGetTypeID(ref) == CFBooleanGetTypeID()) {
+        *out_val = CFBooleanGetValue((CFBooleanRef)ref);
+        ok = true;
+    }
+    CFRelease(ref);
+    return ok;
+}
+
+static bool pico_ioreg_read_int64(io_service_t service, CFStringRef key, int64_t *out_val) {
+    CFTypeRef ref = IORegistryEntryCreateCFProperty(service, key, kCFAllocatorDefault, 0);
+    if (!ref) return false;
+    bool ok = false;
+    if (CFGetTypeID(ref) == CFNumberGetTypeID()) {
+        ok = CFNumberGetValue((CFNumberRef)ref, kCFNumberSInt64Type, out_val);
+    }
+    CFRelease(ref);
+    return ok;
+}
+
+void pico_release_battery_service(void) {
+    if (g_battery_service != IO_OBJECT_NULL) {
+        IOObjectRelease(g_battery_service);
+        g_battery_service = IO_OBJECT_NULL;
+    }
+}
+
+int pico_read_charging_power(pico_charging_power_t *out) {
+    if (!out) return -1;
+    memset(out, 0, sizeof(*out));
+
+    if (g_battery_service == IO_OBJECT_NULL) {
+        g_battery_service = IOServiceGetMatchingService(
+            kIOMainPortDefault,
+            IOServiceMatching("AppleSmartBattery")
+        );
+    }
+    if (g_battery_service == IO_OBJECT_NULL) {
+        return -1;
+    }
+
+    out->available = true;
+
+    bool external_connected = false;
+    bool is_charging = false;
+    if (!pico_ioreg_read_bool(g_battery_service, CFSTR("ExternalConnected"), &external_connected) ||
+        !pico_ioreg_read_bool(g_battery_service, CFSTR("IsCharging"), &is_charging)) {
+        return 0;
+    }
+
+    if (!external_connected || !is_charging) {
+        return 0;
+    }
+
+    int64_t voltage_mv = 0;
+    int64_t amperage_ma = 0;
+    if (!pico_ioreg_read_int64(g_battery_service, CFSTR("Voltage"), &voltage_mv)) {
+        return 0;
+    }
+    if (!pico_ioreg_read_int64(g_battery_service, CFSTR("InstantAmperage"), &amperage_ma)) {
+        if (!pico_ioreg_read_int64(g_battery_service, CFSTR("Amperage"), &amperage_ma)) {
+            return 0;
+        }
+    }
+
+    double watts = ((double)voltage_mv * (double)amperage_ma) / 1000000.0;
+    if (watts >= 0.1 && watts <= 300.0) {
+        out->is_charging = true;
+        out->charging_watts = (float)watts;
+    }
+    return 0;
+}

@@ -142,6 +142,19 @@ typedef struct {
 /// Legge la velocità attuale delle ventole (RPM) via AppleSMC (solo a menu aperto).
 int pico_read_fan_speed(pico_fan_t *out);
 
+/// Dati potenza netta di ricarica batteria via IOKit (AppleSmartBattery).
+typedef struct {
+    bool available;       // true sui Mac con batteria (MacBook)
+    bool is_charging;     // true solo se collegato e in ricarica attiva (>= 0.1 W)
+    float charging_watts; // Watt netti in ingresso nella batteria
+} pico_charging_power_t;
+
+/// Legge i Watt netti di ricarica batteria via AppleSmartBattery (solo a menu aperto).
+int pico_read_charging_power(pico_charging_power_t *out);
+
+/// Rilascia esplicitamente l'handle IOKit di AppleSmartBattery se in cache.
+void pico_release_battery_service(void);
+
 /// Rilascia la connessione AppleSMC se aperta.
 void pico_release_smc(void);
 

@@ -50,7 +50,7 @@ enum UpdateSemVer {
 
 final class UpdateManager {
     static let latestReleaseAPI = "https://api.github.com/repos/Ritolino/Pico/releases/latest"
-    static let expectedBundleID = "local.gabriele.pico"
+    static let expectedBundleID = "io.github.ritolino.pico"
 
     static let lastCheckTimestampKey = "PicoLastUpdateCheckTimestamp"
     static let skippedVersionKey = "PicoSkippedUpdateVersion"

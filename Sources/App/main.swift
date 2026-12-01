@@ -60,6 +60,11 @@ private func runDumpMetrics() {
     } else {
         print("Total System Power: N/A")
     }
+    if let cw = power.readChargingWatts() {
+        print(String(format: "Battery Charging Power: %.2f W", cw))
+    } else {
+        print("Battery Charging Power: Not charging")
+    }
 
     print("\n--- [GPU Metrics & Details] ---")
     if let g = gpu.readDetailed() {
@@ -133,6 +138,7 @@ private func runDumpJSON() {
     let cpuTherm = thermal.readCPUThermal()
     let fanSpeed = thermal.readFanSpeed()
     let sysWatts = power.readSystemWatts()
+    let chargingWatts = power.readChargingWatts()
     let gpuDetails = gpu.readDetailed()
     let gpuTherm = thermal.readGPUThermal()
     let ramDetails = ram.readDetailed()
@@ -158,7 +164,8 @@ private func runDumpJSON() {
         "temp_hotspot_c": jsonDouble(cpuTherm?.hotspotCelsius, decimals: 1),
         "fan_rpm": fanSpeed?.rpm ?? [],
         "thermal_state": thermal.readThermalStateLabel().lowercased(),
-        "system_power_watts": jsonDouble(sysWatts, decimals: 2)
+        "system_power_watts": jsonDouble(sysWatts, decimals: 2),
+        "charging_power_watts": jsonDouble(chargingWatts, decimals: 2)
     ]
 
     let gpuDict: [String: Any] = [
